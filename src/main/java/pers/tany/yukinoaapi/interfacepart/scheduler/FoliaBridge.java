@@ -127,9 +127,12 @@ final class FoliaBridge {
         } else {
             result = call(entityDelayed, scheduler, plugin, body, retired, delay);
         }
-        // 实体已被移除时调度器返回 null，任务不会执行
+        // 实体已被移除时调度器返回 null，任务不会执行，retired 也不会被调度器调用
         if (result == null) {
             handle.cancelled = true;
+            if (retired != null) {
+                retired.run();
+            }
         } else {
             handle.set(result);
         }
