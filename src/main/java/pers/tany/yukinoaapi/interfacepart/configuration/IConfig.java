@@ -12,8 +12,8 @@ import org.bukkit.Bukkit;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.Plugin;
-import org.bukkit.scheduler.BukkitRunnable;
 import pers.tany.yukinoaapi.Main;
+import pers.tany.yukinoaapi.interfacepart.scheduler.IScheduler;
 
 /**
  * 配置文件操作接口
@@ -206,15 +206,13 @@ public interface IConfig {
                     ioException.printStackTrace();
                 }
             } catch (Exception var7) {
-                (new BukkitRunnable() {
-                    public void run() {
-                        try {
-                            config.save(file);
-                        } catch (IOException e) {
-                            e.printStackTrace();
-                        }
+                IScheduler.runGlobal(plugin, () -> {
+                    try {
+                        config.save(file);
+                    } catch (IOException e) {
+                        e.printStackTrace();
                     }
-                }).runTask(plugin);
+                });
             }
         } catch (Exception e) {
             e.printStackTrace();

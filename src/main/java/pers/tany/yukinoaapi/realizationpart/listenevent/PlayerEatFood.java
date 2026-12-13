@@ -14,9 +14,11 @@ import org.bukkit.scheduler.BukkitRunnable;
 import pers.tany.yukinoaapi.Main;
 import pers.tany.yukinoaapi.interfacepart.listenevent.PlayerEatFoodEvent;
 import pers.tany.yukinoaapi.interfacepart.register.IRegister;
+import pers.tany.yukinoaapi.interfacepart.scheduler.IScheduler;
 import pers.tany.yukinoaapi.realizationpart.container.KeyToValue;
 
-import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 玩家吃食物事件监听器
@@ -39,62 +41,70 @@ public class PlayerEatFood implements Listener {
     /**
      * 玩家上一次记录的饥饿值
      */
-    private final HashMap<String, Integer> lastFoodLevel = new HashMap<>();
+    private final Map<String, Integer> lastFoodLevel = new ConcurrentHashMap<>();
 
     /**
      * 玩家正在吃的食物记录
      * Key: 食物物品
      * Value: 吃之前的饥饿值
      */
-    private final HashMap<String, KeyToValue<ItemStack, Integer>> lastPlayerItemConsume = new HashMap<>();
+    private final Map<String, KeyToValue<ItemStack, Integer>> lastPlayerItemConsume = new ConcurrentHashMap<>();
 
     /**
      * 玩家吃食物时是否在主手
      * Key: 玩家名
      * Value: 是否主手
      */
-    private final HashMap<String, Boolean> playerMainHand = new HashMap<>();
+    private final Map<String, Boolean> playerMainHand = new ConcurrentHashMap<>();
 
     /**
      * 私有构造函数
      */
     private PlayerEatFood() {
-        new BukkitRunnable() {
+        // Folia 上没有能遍历全部玩家的线程，改成吃的时候在玩家所在线程下一 tick 查一次
+        if (!IScheduler.isFolia()) {
+            new BukkitRunnable() {
 
-            @Override
-            public void run() {
-                for (Player player : Bukkit.getOnlinePlayers()) {
-                    String playerName = player.getName();
-                    if (lastPlayerItemConsume.containsKey(playerName)) {
-                        ItemStack itemStack = lastPlayerItemConsume.get(playerName).getKey();
-                        int lastFood = lastPlayerItemConsume.get(playerName).getValue();
-                        int nowFood = player.getFoodLevel();
-
-                        if (nowFood > lastFood) {
-                            // 触发自定义事件
-                            PlayerEatFoodEvent playerEatFoodEvent = new PlayerEatFoodEvent(
-                                    player, itemStack, nowFood - lastFood, lastFood, nowFood
-                            );
-                            Bukkit.getServer().getPluginManager().callEvent(playerEatFoodEvent);
-
-                            // 事件被取消，恢复状态
-                            if (playerEatFoodEvent.isCancelled()) {
-                                player.setFoodLevel(lastFood);
-                                restoreFood(player, itemStack, playerMainHand.getOrDefault(playerName, true));
-                            }
-                        }
-
-                        // 清理记录
-                        lastPlayerItemConsume.remove(playerName);
-                        playerMainHand.remove(playerName);
-                    } else {
-                        lastFoodLevel.put(playerName, player.getFoodLevel());
+                @Override
+                public void run() {
+                    for (Player player : Bukkit.getOnlinePlayers()) {
+                        check(player);
                     }
+                }
+
+            }.runTaskTimer(Main.plugin, 1, 1);
+        }
+        IRegister.registerEvents(Main.plugin, this);
+    }
+
+    private void check(Player player) {
+        String playerName = player.getName();
+        KeyToValue<ItemStack, Integer> record = lastPlayerItemConsume.get(playerName);
+        if (record != null) {
+            ItemStack itemStack = record.getKey();
+            int lastFood = record.getValue();
+            int nowFood = player.getFoodLevel();
+
+            if (nowFood > lastFood) {
+                // 触发自定义事件
+                PlayerEatFoodEvent playerEatFoodEvent = new PlayerEatFoodEvent(
+                        player, itemStack, nowFood - lastFood, lastFood, nowFood
+                );
+                Bukkit.getServer().getPluginManager().callEvent(playerEatFoodEvent);
+
+                // 事件被取消，恢复状态
+                if (playerEatFoodEvent.isCancelled()) {
+                    player.setFoodLevel(lastFood);
+                    restoreFood(player, itemStack, playerMainHand.getOrDefault(playerName, true));
                 }
             }
 
-        }.runTaskTimer(Main.plugin, 1, 1);
-        IRegister.registerEvents(Main.plugin, this);
+            // 清理记录
+            lastPlayerItemConsume.remove(playerName);
+            playerMainHand.remove(playerName);
+        } else {
+            lastFoodLevel.put(playerName, player.getFoodLevel());
+        }
     }
 
     /**
@@ -149,13 +159,15 @@ public class PlayerEatFood implements Listener {
         String playerName = player.getName();
 
         // 记录吃食物前的状态
-        lastPlayerItemConsume.put(playerName, new KeyToValue<>(
-                evt.getItem(),
-                lastFoodLevel.getOrDefault(playerName, 20)
-        ));
+        int before = IScheduler.isFolia() ? player.getFoodLevel() : lastFoodLevel.getOrDefault(playerName, 20);
+        lastPlayerItemConsume.put(playerName, new KeyToValue<>(evt.getItem(), before));
 
         // 记录是否在主手
         playerMainHand.put(playerName, player.getItemInHand().equals(evt.getItem()));
+
+        if (IScheduler.isFolia()) {
+            IScheduler.runAtEntityLater(Main.plugin, player, () -> check(player), null, 1);
+        }
     }
 
     /**

@@ -3,8 +3,8 @@ package pers.tany.yukinoaapi.interfacepart.player;
 import net.md_5.bungee.api.ChatMessageType;
 import net.md_5.bungee.api.chat.TextComponent;
 import org.bukkit.entity.Player;
-import org.bukkit.scheduler.BukkitRunnable;
 import pers.tany.yukinoaapi.Main;
+import pers.tany.yukinoaapi.interfacepart.scheduler.IScheduler;
 import pers.tany.yukinoaapi.util.NMSUtil;
 import pers.tany.yukinoaapi.interfacepart.other.IString;
 import pers.tany.yukinoaapi.util.LogUtil;
@@ -67,41 +67,33 @@ public interface IMessage {
             return;
         }
 
-        new BukkitRunnable() {
-            /**
-             * 已执行次数
-             */
-            int i = 0;
-
-            @Override
-            public void run() {
-                // 玩家离线则取消
-                if (!player.isOnline()) {
-                    cancel();
-                    return;
-                }
-
-                try {
-                    // 1.9+ 使用 Spigot API
-                    if (NMSUtil.isVersionAtLeast(9)) {
-                        sendActionBarSpigot(player, coloredMessage);
-                    }
-                    // 1.8 使用 NMS 反射
-                    else {
-                        sendActionBarNMS(player, coloredMessage);
-                    }
-                } catch (Exception e) {
-                    player.sendMessage(coloredMessage);
-                    cancel();
-                    return;
-                }
-
-                i++;
-                if (i >= finalTime) {
-                    cancel();
-                }
+        int[] sent = {0};
+        IScheduler.runAsyncTimer(Main.plugin, task -> {
+            // 玩家离线则取消
+            if (!player.isOnline()) {
+                task.cancel();
+                return;
             }
-        }.runTaskTimerAsynchronously(Main.plugin, 0, 20);
+
+            try {
+                // 1.9+ 使用 Spigot API
+                if (NMSUtil.isVersionAtLeast(9)) {
+                    sendActionBarSpigot(player, coloredMessage);
+                }
+                // 1.8 使用 NMS 反射
+                else {
+                    sendActionBarNMS(player, coloredMessage);
+                }
+            } catch (Exception e) {
+                player.sendMessage(coloredMessage);
+                task.cancel();
+                return;
+            }
+
+            if (++sent[0] >= finalTime) {
+                task.cancel();
+            }
+        }, 0, 20);
     }
 
     /**

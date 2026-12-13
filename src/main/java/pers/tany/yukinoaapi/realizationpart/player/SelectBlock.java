@@ -10,8 +10,8 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
-import org.bukkit.scheduler.BukkitRunnable;
 import pers.tany.yukinoaapi.Main;
+import pers.tany.yukinoaapi.interfacepart.scheduler.IScheduler;
 import pers.tany.yukinoaapi.interfacepart.player.ISelectBlock;
 
 import javax.annotation.Nonnull;
@@ -158,18 +158,13 @@ public class SelectBlock implements ISelectBlock {
             this.future = future;
             this.futureSource = futureSource;
             if (second > 0) {
-                new BukkitRunnable() {
-                    private int time = 0;
-
-                    @Override
-                    public void run() {
-                        if (++time > second) {
-                            this.cancel();
-                            close(null, ClickSource.when);
-                        }
+                int[] time = {0};
+                IScheduler.runAtEntityTimer(Main.plugin, player, task -> {
+                    if (++time[0] > second) {
+                        task.cancel();
+                        close(null, ClickSource.when);
                     }
-
-                }.runTaskTimer(Main.plugin, 20, 20);
+                }, null, 20, 20);
             }
         }
 

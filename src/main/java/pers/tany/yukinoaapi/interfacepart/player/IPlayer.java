@@ -6,7 +6,9 @@ import org.bukkit.event.player.AsyncPlayerPreLoginEvent;
 import org.bukkit.inventory.ItemStack;
 import pers.tany.yukinoaapi.interfacepart.builder.IItemBuilder;
 import pers.tany.yukinoaapi.interfacepart.item.IItem;
+import pers.tany.yukinoaapi.Main;
 import pers.tany.yukinoaapi.interfacepart.other.IString;
+import pers.tany.yukinoaapi.interfacepart.scheduler.IScheduler;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -131,6 +133,13 @@ public interface IPlayer {
         double z = chunk.getZ() * 16;
         location.setX(x);
         location.setZ(z);
+        if (IScheduler.isFolia()) {
+            IScheduler.runAtLocation(Main.plugin, location, () -> {
+                location.setY(world.getHighestBlockAt(location).getY());
+                IScheduler.teleport(player, location);
+            });
+            return;
+        }
         location.setY(world.getHighestBlockAt(location).getY());
         player.teleport(location);
     }

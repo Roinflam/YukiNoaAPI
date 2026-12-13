@@ -7,6 +7,7 @@ import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import pers.tany.yukinoaapi.interfacepart.scheduler.IScheduler;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -490,6 +491,6 @@ public interface ILocation {
     static void seeLocation(Entity entity, Location location) {
         Location entityLoc = entity.getLocation();
         entityLoc.setDirection(IVector.getVector(entityLoc, location));
-        entity.teleport(entityLoc);
+        IScheduler.teleport(entity, entityLoc);
     }
 }

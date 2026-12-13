@@ -10,8 +10,8 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
-import org.bukkit.scheduler.BukkitRunnable;
 import pers.tany.yukinoaapi.Main;
+import pers.tany.yukinoaapi.interfacepart.scheduler.IScheduler;
 import pers.tany.yukinoaapi.interfacepart.player.ISelectEntity;
 
 import javax.annotation.Nonnull;
@@ -158,18 +158,13 @@ public class SelectEntity implements ISelectEntity {
             this.future = future;
             this.futureSource = futureSource;
             if (second > 0) {
-                new BukkitRunnable() {
-                    private int time = 0;
-
-                    @Override
-                    public void run() {
-                        if (++time > second) {
-                            this.cancel();
-                            close(null, InteractSource.when);
-                        }
+                int[] time = {0};
+                IScheduler.runAtEntityTimer(Main.plugin, player, task -> {
+                    if (++time[0] > second) {
+                        task.cancel();
+                        close(null, InteractSource.when);
                     }
-
-                }.runTaskTimer(Main.plugin, 20, 20);
+                }, null, 20, 20);
             }
         }
 

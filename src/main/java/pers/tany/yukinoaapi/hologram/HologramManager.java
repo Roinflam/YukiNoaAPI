@@ -13,6 +13,7 @@ import org.bukkit.event.world.ChunkUnloadEvent;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitRunnable;
 import pers.tany.yukinoaapi.Main;
+import pers.tany.yukinoaapi.interfacepart.scheduler.IScheduler;
 import pers.tany.yukinoaapi.hologram.impl.HolographicDisplaysHologram;
 import pers.tany.yukinoaapi.hologram.impl.NativeHologram;
 import pers.tany.yukinoaapi.util.LogUtil;
@@ -145,7 +146,11 @@ public class HologramManager implements Listener {
         // 1.12+：原生实现（ArmorStand + ScoreboardTag 均可用）
         // 1.7-1.11 + HD：使用 HolographicDisplays
         // 1.7-1.11 无 HD：禁用全息图系统
-        if (NMSUtil.isVersionAtLeast(12)) {
+        boolean folia = IScheduler.isFolia();
+        if (folia) {
+            this.useHD = false;
+            this.enabled = false;
+        } else if (NMSUtil.isVersionAtLeast(12)) {
             this.useHD = false;
             this.enabled = true;
         } else if (hdAvailable) {
@@ -159,7 +164,7 @@ public class HologramManager implements Listener {
         // 系统不可用时输出警告，跳过后续初始化
         if (!enabled) {
             LogUtil.warning(((Main) Main.plugin).getLanguageManager().getMessage(
-                    "hologram.disabled-no-hd"
+                    folia ? "hologram.disabled-folia" : "hologram.disabled-no-hd"
             ));
             return;
         }

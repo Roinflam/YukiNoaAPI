@@ -2,8 +2,8 @@ package pers.tany.yukinoaapi.interfacepart.verify;
 
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.java.JavaPlugin;
-import org.bukkit.scheduler.BukkitRunnable;
 import pers.tany.yukinoaapi.Main;
+import pers.tany.yukinoaapi.interfacepart.scheduler.IScheduler;
 import pers.tany.yukinoaapi.util.LogUtil;
 
 import java.io.BufferedReader;
@@ -1175,18 +1175,15 @@ public final class IVerify {
         LogUtil.error("");
 
         try {
-            new BukkitRunnable() {
-                @Override
-                public void run() {
-                    try {
-                        if (plugin.isEnabled()) {
-                            Bukkit.getPluginManager().disablePlugin(plugin);
-                        }
-                    } catch (Exception e) {
-                        LogUtil.error("[FlameForge-Verify] 禁用插件时发生异常: " + e.getMessage());
+            IScheduler.runGlobal(Main.plugin != null ? Main.plugin : plugin, () -> {
+                try {
+                    if (plugin.isEnabled()) {
+                        Bukkit.getPluginManager().disablePlugin(plugin);
                     }
+                } catch (Exception e) {
+                    LogUtil.error("[FlameForge-Verify] 禁用插件时发生异常: " + e.getMessage());
                 }
-            }.runTask(Main.plugin != null ? Main.plugin : plugin);
+            });
         } catch (Exception e) {
             try {
                 Bukkit.getPluginManager().disablePlugin(plugin);

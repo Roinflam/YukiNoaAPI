@@ -4,8 +4,8 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.InventoryView;
-import org.bukkit.scheduler.BukkitRunnable;
 import pers.tany.yukinoaapi.Main;
+import pers.tany.yukinoaapi.interfacepart.scheduler.IScheduler;
 
 import javax.annotation.Nonnull;
 
@@ -20,14 +20,7 @@ public interface IInventory {
      * @param player    涉及玩家
      */
     static void openInventory(Inventory inventory, Player player) {
-        new BukkitRunnable() {
-
-            @Override
-            public void run() {
-                player.openInventory(inventory);
-            }
-
-        }.runTask(Main.plugin);
+        IScheduler.runAtEntity(Main.plugin, player, () -> player.openInventory(inventory));
     }
 
     /**
@@ -37,14 +30,7 @@ public interface IInventory {
      * @param player          涉及玩家
      */
     static void openInventory(InventoryHolder inventoryHolder, Player player) {
-        new BukkitRunnable() {
-
-            @Override
-            public void run() {
-                player.openInventory(inventoryHolder.getInventory());
-            }
-
-        }.runTask(Main.plugin);
+        IScheduler.runAtEntity(Main.plugin, player, () -> player.openInventory(inventoryHolder.getInventory()));
     }
 
     /**
@@ -54,14 +40,7 @@ public interface IInventory {
      * @param player        涉及玩家
      */
     static void openInventory(InventoryView inventoryView, Player player) {
-        new BukkitRunnable() {
-
-            @Override
-            public void run() {
-                player.openInventory(inventoryView);
-            }
-
-        }.runTask(Main.plugin);
+        IScheduler.runAtEntity(Main.plugin, player, () -> player.openInventory(inventoryView));
     }
 }
 

@@ -12,8 +12,8 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.SkullMeta;
-import org.bukkit.scheduler.BukkitRunnable;
 import pers.tany.yukinoaapi.Main;
+import pers.tany.yukinoaapi.interfacepart.scheduler.IScheduler;
 import pers.tany.yukinoaapi.interfacepart.builder.IItemBuilder;
 import pers.tany.yukinoaapi.realizationpart.builder.ItemBuilder;
 import pers.tany.yukinoaapi.util.LogUtil;
@@ -250,32 +250,29 @@ public class SkullUtil implements Listener {
         }
 
         // 延迟预加载（在线玩家不卡，直接主线程创建即可）
-        new BukkitRunnable() {
-            @Override
-            public void run() {
-                // 检查玩家是否还在线
-                if (!player.isOnline()) {
-                    LogUtil.debug(getLang("skull.player-offline", player.getName()));
-                    return;
-                }
-
-                // 再次检查缓存（可能在等待期间已被缓存）
-                if (skulls.containsKey(uuid)) {
-                    return;
-                }
-
-                try {
-                    // 创建头颅物品并缓存
-                    // 在线玩家的 GameProfile 已被服务器缓存，这里不会触发网络请求
-                    ItemStack skull = createSkullItem(player);
-                    skulls.put(uuid, skull);
-
-                    LogUtil.debug(getLang("skull.preload-success", player.getName()));
-                } catch (Exception e) {
-                    LogUtil.error(getLang("skull.preload-fail", player.getName()), e);
-                }
+        IScheduler.runAtEntityLater(Main.plugin, player, () -> {
+            // 检查玩家是否还在线
+            if (!player.isOnline()) {
+                LogUtil.debug(getLang("skull.player-offline", player.getName()));
+                return;
             }
-        }.runTaskLater(Main.plugin, preloadDelay);
+
+            // 再次检查缓存（可能在等待期间已被缓存）
+            if (skulls.containsKey(uuid)) {
+                return;
+            }
+
+            try {
+                // 创建头颅物品并缓存
+                // 在线玩家的 GameProfile 已被服务器缓存，这里不会触发网络请求
+                ItemStack skull = createSkullItem(player);
+                skulls.put(uuid, skull);
+
+                LogUtil.debug(getLang("skull.preload-success", player.getName()));
+            } catch (Exception e) {
+                LogUtil.error(getLang("skull.preload-fail", player.getName()), e);
+            }
+        }, null, preloadDelay);
     }
 
     /**

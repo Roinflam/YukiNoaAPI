@@ -11,6 +11,7 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 import pers.tany.yukinoaapi.Main;
+import pers.tany.yukinoaapi.interfacepart.scheduler.IScheduler;
 import pers.tany.yukinoaapi.util.NMSUtil;
 import pers.tany.yukinoaapi.interfacepart.block.IBlock;
 import pers.tany.yukinoaapi.interfacepart.encrypt.IEncrypt;
@@ -273,7 +274,7 @@ public interface ISerializer {
             Object nbttagCompound = parse.invoke(null, str[1]);
             setNbttagCompound.invoke(nmsEntity, nbttagCompound);
 
-            livingEntity.teleport(location);
+            IScheduler.teleport(livingEntity, location);
             return livingEntity;
         } catch (Exception e) {
             e.printStackTrace();

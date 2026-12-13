@@ -11,6 +11,7 @@ import pers.tany.yukinoaapi.config.LanguageManager;
 import pers.tany.yukinoaapi.hologram.HologramManager;
 import pers.tany.yukinoaapi.hologram.HologramStyle;
 import pers.tany.yukinoaapi.hologram.IHologram;
+import pers.tany.yukinoaapi.interfacepart.scheduler.IScheduler;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -46,7 +47,7 @@ public class HologramCommands implements CommandExecutor, TabCompleter {
 
         // 检查全息图系统是否可用（1.7-1.11 未安装HD时不可用）
         if (!HologramManager.getInstance().isEnabled()) {
-            player.sendMessage(lang.getMessage("hologram.disabled-no-hd"));
+            player.sendMessage(lang.getMessage(IScheduler.isFolia() ? "hologram.disabled-folia" : "hologram.disabled-no-hd"));
             return true;
         }
 
