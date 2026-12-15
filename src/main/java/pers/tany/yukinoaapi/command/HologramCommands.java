@@ -38,12 +38,7 @@ public class HologramCommands implements CommandExecutor, TabCompleter {
             return true;
         }
 
-        if (!(sender instanceof Player)) {
-            sender.sendMessage(lang.getMessage("common.player-only"));
-            return true;
-        }
-
-        Player player = (Player) sender;
+        CommandSender player = sender;
 
         // 检查全息图系统是否可用（1.7-1.11 未安装HD时不可用）
         if (!HologramManager.getInstance().isEnabled()) {
@@ -61,7 +56,7 @@ public class HologramCommands implements CommandExecutor, TabCompleter {
 
         switch (subCommand) {
             case "create":
-                handleCreate(player, args, lang);
+                if (requirePlayer(sender, lang)) handleCreate((Player) sender, args, lang);
                 break;
             case "delete":
                 handleDelete(player, args, lang);
@@ -89,7 +84,7 @@ public class HologramCommands implements CommandExecutor, TabCompleter {
                 break;
             case "teleport":
             case "tp":
-                handleTeleport(player, args, lang);
+                if (requirePlayer(sender, lang)) handleTeleport((Player) sender, args, lang);
                 break;
             case "reload":
                 handleReload(player, lang);
@@ -101,6 +96,13 @@ public class HologramCommands implements CommandExecutor, TabCompleter {
         }
 
         return true;
+    }
+
+    // create 取玩家眼睛位置、tp 传送玩家，只能玩家用；其余子命令控制台也能发，服里没人时也能重读
+    private boolean requirePlayer(CommandSender sender, LanguageManager lang) {
+        if (sender instanceof Player) return true;
+        sender.sendMessage(lang.getMessage("common.player-only"));
+        return false;
     }
 
     /**
@@ -212,7 +214,7 @@ public class HologramCommands implements CommandExecutor, TabCompleter {
      * @param args   参数
      * @param lang   语言管理器
      */
-    private void handleDelete(Player player, String[] args, LanguageManager lang) {
+    private void handleDelete(CommandSender player, String[] args, LanguageManager lang) {
         if (args.length < 2) {
             player.sendMessage(lang.getMessage("hologram.usage-delete"));
             return;
@@ -237,7 +239,7 @@ public class HologramCommands implements CommandExecutor, TabCompleter {
      * @param args   参数
      * @param lang   语言管理器
      */
-    private void handleAddLine(Player player, String[] args, LanguageManager lang) {
+    private void handleAddLine(CommandSender player, String[] args, LanguageManager lang) {
         if (args.length < 3) {
             player.sendMessage(lang.getMessage("hologram.usage-addline"));
             return;
@@ -266,7 +268,7 @@ public class HologramCommands implements CommandExecutor, TabCompleter {
      * @param args   参数
      * @param lang   语言管理器
      */
-    private void handleSetLine(Player player, String[] args, LanguageManager lang) {
+    private void handleSetLine(CommandSender player, String[] args, LanguageManager lang) {
         if (args.length < 4) {
             player.sendMessage(lang.getMessage("hologram.usage-setline"));
             return;
@@ -300,7 +302,7 @@ public class HologramCommands implements CommandExecutor, TabCompleter {
      * @param args   参数
      * @param lang   语言管理器
      */
-    private void handleRemoveLine(Player player, String[] args, LanguageManager lang) {
+    private void handleRemoveLine(CommandSender player, String[] args, LanguageManager lang) {
         if (args.length < 3) {
             player.sendMessage(lang.getMessage("hologram.usage-removeline"));
             return;
@@ -332,7 +334,7 @@ public class HologramCommands implements CommandExecutor, TabCompleter {
      * @param args   参数
      * @param lang   语言管理器
      */
-    private void handleInsertLine(Player player, String[] args, LanguageManager lang) {
+    private void handleInsertLine(CommandSender player, String[] args, LanguageManager lang) {
         if (args.length < 4) {
             player.sendMessage(lang.getMessage("hologram.usage-insertline"));
             return;
@@ -366,7 +368,7 @@ public class HologramCommands implements CommandExecutor, TabCompleter {
      * @param args   参数
      * @param lang   语言管理器
      */
-    private void handleClear(Player player, String[] args, LanguageManager lang) {
+    private void handleClear(CommandSender player, String[] args, LanguageManager lang) {
         if (args.length < 2) {
             player.sendMessage(lang.getMessage("hologram.usage-clear"));
             return;
@@ -394,7 +396,7 @@ public class HologramCommands implements CommandExecutor, TabCompleter {
      * @param args   参数
      * @param lang   语言管理器
      */
-    private void handleList(Player player, String[] args, LanguageManager lang) {
+    private void handleList(CommandSender player, String[] args, LanguageManager lang) {
         // 解析过滤参数
         String filter = "all";
         if (args.length >= 2) {
@@ -482,7 +484,7 @@ public class HologramCommands implements CommandExecutor, TabCompleter {
      * @param hologram 全息图
      * @param lang     语言管理器
      */
-    private void sendListEntry(Player player, IHologram hologram, LanguageManager lang) {
+    private void sendListEntry(CommandSender player, IHologram hologram, LanguageManager lang) {
         String status = hologram.isShown() ? "\u00a7a\u2714" : "\u00a7c\u2718";
         String valid = hologram.isValid() ? "" : " \u00a7c[\u5b9e\u4f53\u4e22\u5931]";
         player.sendMessage(lang.getMessage("hologram.list-entry",
@@ -499,7 +501,7 @@ public class HologramCommands implements CommandExecutor, TabCompleter {
      * @param args   参数
      * @param lang   语言管理器
      */
-    private void handleInfo(Player player, String[] args, LanguageManager lang) {
+    private void handleInfo(CommandSender player, String[] args, LanguageManager lang) {
         if (args.length < 2) {
             player.sendMessage(lang.getMessage("hologram.usage-info"));
             return;
@@ -579,7 +581,7 @@ public class HologramCommands implements CommandExecutor, TabCompleter {
      * @param player 玩家
      * @param lang   语言管理器
      */
-    private void handleReload(Player player, LanguageManager lang) {
+    private void handleReload(CommandSender player, LanguageManager lang) {
         try {
             HologramManager.getInstance().reload();
             player.sendMessage(lang.getMessage("hologram.reload-success"));
@@ -594,7 +596,7 @@ public class HologramCommands implements CommandExecutor, TabCompleter {
      * @param player 玩家
      * @param lang   语言管理器
      */
-    private void sendHelp(Player player, LanguageManager lang) {
+    private void sendHelp(CommandSender player, LanguageManager lang) {
         player.sendMessage(lang.getMessage("hologram.help-title"));
         player.sendMessage(lang.getMessage("hologram.help-aliases"));
         player.sendMessage(lang.getMessage("hologram.help-create"));
